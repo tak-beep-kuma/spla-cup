@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 	<head>
 		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
 		<title>スプラカップ！</title>
 		<style>
 html, body, #canvas {
@@ -89,15 +89,99 @@ body {
 	text-align: center;
 	z-index: 1;
 }
+/* The mobile controller lives beside or below the canvas, never above it. */
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; }
+#game-layout { width: 100%; height: 100%; height: 100dvh; display: grid; grid-template-areas: "game"; grid-template-rows: minmax(0, 1fr); background: #080706; }
+#game-area { grid-area: game; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; background: black; }
+#canvas { display: block; max-width: 100%; max-height: 100%; }
+#left-controls, #right-controls { display: none; min-width: 0; min-height: 0; }
+#game-layout.mobile {
+  grid-template-areas: "left game right";
+  grid-template-columns: clamp(98px, 15vw, 160px) minmax(0, 1fr) clamp(112px, 18vw, 184px);
+  gap: 5px;
+  padding: max(5px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(5px, env(safe-area-inset-left));
+  background: #171411;
+}
+.mobile #left-controls, .mobile #right-controls { display: flex; align-items: center; justify-content: center; }
+#left-controls { grid-area: left; }
+#right-controls { grid-area: right; }
+.control-pack { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; }
+.control-pack[hidden], .action-grid[hidden], .stage-menu[hidden] { display: none !important; }
+#stick {
+  position: relative; width: min(100%, 132px); aspect-ratio: 1; border-radius: 50%; border: 2px solid #d8c2a0;
+  background: radial-gradient(circle, #54402d 0%, #30271e 72%); box-shadow: inset 0 0 0 4px #1a1410, 0 3px 0 #090705;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+#stick.disabled { opacity: .48; }
+#stick-knob {
+  position: absolute; width: 42%; aspect-ratio: 1; left: 29%; top: 29%; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(#e4c79a, #a98557); border: 2px solid #f2deb6; box-shadow: 0 3px 0 #17120d;
+}
+#stick.active #stick-knob { background: linear-gradient(#ffcc6e, #ec7e21); border-color: #ffdca2; }
+.arrow { position: absolute; width: 0; height: 0; border: 7px solid transparent; pointer-events: none; }
+.arrow.up { border-bottom-color: #eadbc1; left: calc(50% - 7px); top: 2%; }
+.arrow.down { border-top-color: #eadbc1; left: calc(50% - 7px); bottom: 2%; }
+.arrow.left { border-right-color: #eadbc1; left: 2%; top: calc(50% - 7px); }
+.arrow.right { border-left-color: #eadbc1; right: 2%; top: calc(50% - 7px); }
+.touch-button {
+  font: 700 clamp(11px, 1.65vw, 17px)/1.2 system-ui, sans-serif; color: #fff4db;
+  background: #30271e; border: 2px solid #c2af90; border-radius: 50%;
+  box-shadow: 0 3px 0 #100b08; display: flex; align-items: center; justify-content: center; text-align: center;
+  aspect-ratio: 1; width: 100%; padding: 1px; cursor: pointer;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.touch-button:disabled { opacity: .45; cursor: default; }
+.touch-button.active { background: #db7c1e; border-color: #ffd9a1; color: white; box-shadow: 0 1px 0 #100b08; }
+#lock-button { width: 92%; max-width: 112px; min-height: 34px; aspect-ratio: auto; border-radius: 18px; font-size: 12px; }
+.action-grid { width: 100%; max-width: 174px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 2px; }
+#shoot-button { border-color: #ee9c40; }
+#special-button.ready { border-color: #ffdb52; color: #ffe179; }
+.stage-menu { width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 4px; }
+.menu-button { aspect-ratio: auto; min-height: 43px; border-radius: 11px; font-size: 14px; }
+.menu-button.selected { border-color: #a9ef42; background: #394d22; }
+#menu-action { background: #ab561a; border-color: #ffcf80; min-height: 60px; }
+@media (orientation: portrait) {
+  #game-layout.mobile { grid-template-areas: "game game" "left right"; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1.1fr) minmax(0, .9fr); gap: 9px; }
+  .mobile #left-controls, .mobile #right-controls { align-items: center; }
+  #stick { width: min(94%, 166px); }
+  .action-grid { max-width: 182px; gap: 12px; }
+  .touch-button { font-size: clamp(13px, 3.8vw, 19px); }
+  #lock-button { font-size: 14px; min-height: 40px; }
+  .menu-button { min-height: 56px; }
+}
+
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 
 	</head>
 	<body>
-		<canvas id="canvas">
-			Your browser does not support the canvas tag.
-		</canvas>
+    <div id="game-layout">
+      <main id="game-area"><canvas id="canvas" width="1280" height="720">Your browser does not support the canvas tag.</canvas></main>
+      <aside id="left-controls" aria-label="移動コントローラー">
+        <div class="control-pack" id="play-left">
+          <div id="stick" aria-label="移動・照準スティック" class="disabled">
+            <span class="arrow up"></span><span class="arrow down"></span><span class="arrow left"></span><span class="arrow right"></span>
+            <span id="stick-knob"></span>
+          </div>
+          <button class="touch-button" id="lock-button" disabled>照準固定</button>
+        </div>
+        <div class="stage-menu" id="stage-menu" hidden>
+          <button class="touch-button menu-button" id="stage-one">1面</button>
+          <button class="touch-button menu-button" id="stage-two">2面</button>
+        </div>
+      </aside>
+      <aside id="right-controls" aria-label="アクションコントローラー">
+        <div class="action-grid" id="play-right">
+          <button class="touch-button" id="special-button" data-action="special" disabled>SP</button>
+          <button class="touch-button" id="dash-button" data-action="dash" disabled>ダッシュ</button>
+          <button class="touch-button" id="jump-button" data-action="jump" disabled>ジャンプ</button>
+          <button class="touch-button" id="shoot-button" data-action="shoot" disabled>射撃</button>
+        </div>
+        <div class="stage-menu" id="action-menu" hidden><button class="touch-button menu-button" id="menu-action">スタート</button></div>
+      </aside>
+    </div>
 
 		<noscript>
 			Your browser does not support JavaScript.
@@ -109,9 +193,170 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
+		<script>
+(function () {
+  const layout = document.getElementById('game-layout');
+  const area = document.getElementById('game-area');
+  const canvas = document.getElementById('canvas');
+  const stick = document.getElementById('stick');
+  const knob = document.getElementById('stick-knob');
+  const lock = document.getElementById('lock-button');
+  const playLeft = document.getElementById('play-left');
+  const playRight = document.getElementById('play-right');
+  const stageMenu = document.getElementById('stage-menu');
+  const actionMenu = document.getElementById('action-menu');
+  const menuAction = document.getElementById('menu-action');
+  const stageOne = document.getElementById('stage-one');
+  const stageTwo = document.getElementById('stage-two');
+  const actionButtons = Array.from(document.querySelectorAll('[data-action]'));
+  const special = document.getElementById('special-button');
+  const held = new Map(actionButtons.map(button => [button, new Set()]));
+  let bridge = null;
+  let mobile = false;
+  let enabled = false;
+  let stickPointer = null;
+  let pendingFit = false;
+  function send(...args) { if (bridge) bridge(...args); }
+  function fit() {
+    pendingFit = false;
+    const rect = area.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return;
+    if (mobile) {
+      const width = Math.min(rect.width, rect.height * 16 / 9);
+      const height = width * 9 / 16;
+      if (canvas.width !== 1280) canvas.width = 1280;
+      if (canvas.height !== 720) canvas.height = 720;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+    } else {
+      const ratio = window.devicePixelRatio || 1;
+      const width = Math.round(rect.width * ratio);
+      const height = Math.round(rect.height * ratio);
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+      canvas.style.width = `${rect.width}px`;
+      canvas.style.height = `${rect.height}px`;
+    }
+  }
+  function scheduleFit() {
+    if (!pendingFit) {
+      pendingFit = true;
+      requestAnimationFrame(fit);
+    }
+  }
+  function clearVisuals() {
+    stickPointer = null;
+    knob.style.transform = '';
+    stick.classList.remove('active');
+    lock.classList.remove('active');
+    lock.setAttribute('aria-pressed', 'false');
+    lock.textContent = '照準固定';
+    for (const [button, pointers] of held) {
+      pointers.clear();
+      button.classList.remove('active');
+    }
+  }
+  function reset() {
+    clearVisuals();
+    send('reset');
+  }
+  function activate() {
+    if (mobile) return;
+    mobile = true;
+    layout.classList.add('mobile');
+    scheduleFit();
+  }
+  function setStick(event) {
+    const r = stick.getBoundingClientRect();
+    const radius = r.width * 0.5;
+    let x = (event.clientX - (r.left + radius)) / radius;
+    let y = (event.clientY - (r.top + r.height * 0.5)) / radius;
+    const length = Math.hypot(x, y);
+    if (length > 1) { x /= length; y /= length; }
+    knob.style.transform = `translate(${x * radius * 0.52}px, ${y * radius * 0.52}px)`;
+    send('stick', x, y);
+  }
+  stick.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    if (!enabled || stickPointer !== null) return;
+    stickPointer = event.pointerId;
+    stick.setPointerCapture(event.pointerId);
+    stick.classList.add('active');
+    setStick(event);
+  });
+  stick.addEventListener('pointermove', event => {
+    if (event.pointerId === stickPointer) setStick(event);
+  });
+  function releaseStick(event) {
+    if (event.pointerId !== stickPointer) return;
+    stickPointer = null;
+    knob.style.transform = '';
+    stick.classList.remove('active');
+    send('stick', 0, 0);
+  }
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(type, releaseStick);
+  for (const [button, pointers] of held) {
+    button.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      if (!enabled || pointers.has(event.pointerId)) return;
+      const first = pointers.size === 0;
+      pointers.add(event.pointerId);
+      button.setPointerCapture(event.pointerId);
+      button.classList.add('active');
+      if (first) send('button', button.dataset.action, true);
+    });
+    function releaseButton(event) {
+      if (!pointers.delete(event.pointerId)) return;
+      if (pointers.size === 0) {
+        button.classList.remove('active');
+        send('button', button.dataset.action, false);
+      }
+    }
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, releaseButton);
+  }
+  lock.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    if (enabled) send('lock');
+  });
+  stageOne.addEventListener('click', () => send('menu', 'stage1'));
+  stageTwo.addEventListener('click', () => send('menu', 'stage2'));
+  menuAction.addEventListener('click', () => send('menu', 'start'));
+  window.SplaCupControls = {
+    activate,
+    setBridge(callback) { bridge = callback; },
+    releaseVisuals: clearVisuals,
+    setState(mode, canPlay, eggCannon, specialReady, aimLocked, stage) {
+      if (enabled && !canPlay) clearVisuals();
+      enabled = canPlay;
+      const menu = ['TITLE', 'CLEAR', 'GAMEOVER'].includes(mode);
+      playLeft.hidden = menu;
+      playRight.hidden = menu;
+      stageMenu.hidden = mode !== 'TITLE';
+      actionMenu.hidden = !menu;
+      stageOne.classList.toggle('selected', stage === 1);
+      stageTwo.classList.toggle('selected', stage === 2);
+      menuAction.textContent = mode === 'TITLE' ? 'スタート' : mode === 'CLEAR' && stage === 1 ? '2面へ' : '再挑戦';
+      stick.classList.toggle('disabled', !enabled);
+      lock.disabled = !enabled;
+      lock.classList.toggle('active', aimLocked);
+      lock.setAttribute('aria-pressed', String(aimLocked));
+      lock.textContent = aimLocked ? '固定中' : '照準固定';
+      for (const button of actionButtons) button.disabled = !enabled;
+      special.textContent = eggCannon ? 'イクラ' : 'SP';
+      special.classList.toggle('ready', Boolean(specialReady));
+    }
+  };
+  if (matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches)) activate();
+  new ResizeObserver(scheduleFit).observe(area);
+  window.addEventListener('resize', () => { reset(); scheduleFit(); });
+  window.addEventListener('blur', reset);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
+  fit();
+}());
+		</script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":52257244,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":52259388,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
